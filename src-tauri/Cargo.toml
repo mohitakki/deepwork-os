@@ -1,0 +1,84 @@
+[package]
+name = "deepwork-os"
+version = "0.1.0"
+description = "Local-first desktop schedule-enforcement system."
+authors = ["DeepWork OS"]
+edition = "2021"
+rust-version = "1.77"
+# Two binaries exist (app + privileged helper); `cargo run` / `tauri dev` target the app.
+default-run = "deepwork-os"
+
+# The library is what the integration tests and Tauri both depend on.
+[lib]
+name = "deepwork_os_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.11.3", features = ["tray-icon"] }
+tauri-plugin-notification = "2.3.3"
+tauri-plugin-autostart = "2.5.1"
+tauri-plugin-global-shortcut = "2.3.2"
+tauri-plugin-single-instance = "2.4.2"
+
+tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+
+sqlx = { version = "0.9.0", default-features = false, features = [
+    "runtime-tokio",
+    "sqlite",
+    "macros",
+    "migrate",
+    "chrono",
+    "uuid",
+] }
+
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+
+async-trait = "0.1.89"
+
+thiserror = "2.0.18"
+anyhow = "1.0.102"
+
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2.5"
+
+uuid = { version = "1.23.3", features = ["v4", "serde"] }
+chrono = { version = "0.4.45", features = ["serde"] }
+
+ts-rs = { version = "12.0.1", features = ["chrono-impl", "uuid-impl"] }
+
+# Phase 3 (process enumeration) — used by WindowsProcessBlockProvider.
+sysinfo = "0.39.5"
+
+# Phase 3 (Windows enforcement): elevation via ShellExecuteW + DNS flush.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# The privileged helper binary (edits the hosts file behind UAC).
+[[bin]]
+name = "deepwork-helper"
+path = "src/bin/deepwork-helper.rs"
+
+[dev-dependencies]
+tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros", "sync", "time", "test-util"] }
+
+[features]
+# By default Tauri builds use Cargo features for custom protocols, etc.
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

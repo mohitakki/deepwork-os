@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeepWork OS — Make your schedule impossible to ignore</title>
+<meta name="description" content="A local-first desktop app that turns your daily plan into a system that enforces itself: escalating, always-defeatable friction that keeps you on task. No accounts, no telemetry, no network." />
+<meta name="theme-color" content="#08090B" />
+
+<!-- Favicons / app icons -->
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="DeepWork OS — Make your schedule impossible to ignore" />
+<meta property="og:description" content="Local-first focus enforcement. The engine decides the active block; you stay free to override. No accounts. No telemetry." />
+
+<!-- Self-hosted fonts (no external requests) -->
+<link rel="preload" href="fonts/hanken-grotesk-wght.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/bricolage-grotesque-wght.woff2" as="font" type="font/woff2" crossorigin />
+
+<style>
+  /* ============================================================
+     Self-hosted variable fonts (Fontsource, SIL OFL) — latin subset
+     ============================================================ */
+  @font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/bricolage-grotesque-wght.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Hanken Grotesk";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("fonts/hanken-grotesk-wght.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 800;
+    src: url("fonts/jetbrains-mono-wght.woff2") format("woff2");
+  }
+
+  /* ============================================================
+     Design tokens
+     ============================================================ */
+  :root {
+    /* canvas */
+    --bg:        #08090b;
+    --bg-2:      #0b0d10;
+    --surface:   #0f1216;
+    --surface-2: #14181d;
+    --line:      rgba(255,255,255,0.07);
+    --line-strong: rgba(255,255,255,0.14);
+
+    /* ink */
+    --text:  #eef1f4;
+    --muted: #98a2ad;
+    --faint: #59626d;
+
+    /* accents — calm teal is the brand, ember is "friction/enforcement" */
+    --teal:        #43e0bd;
+    --teal-deep:   #14a98c;
+    --teal-glow:   rgba(67,224,189,0.16);
+    --ember:       #f5824a;
+    --ember-soft:  rgba(245,130,74,0.14);
+
+    /* motion */
+    --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+    --radius:   18px;
+    --radius-sm:12px;
+    --maxw:     1180px;
+  }
+
+  /* ============================================================
+     Reset + base
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hanken Grotesk", -apple-system, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--teal); color: #04130f; }
+
+  a { color: inherit; text-decoration: none; }
+
+  h1, h2, h3 {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.03;
+  }
+
+  .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+
+  .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+
+  /* ============================================================
+     Atmospheric background layers
+     ============================================================ */
+  .bg-layer { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+  .bg-mesh {
+    background:
+      radial-gradient(60% 50% at 12% 0%, var(--teal-glow), transparent 70%),
+      radial-gradient(55% 45% at 92% 8%, rgba(245,130,74,0.08), transparent 70%),
+      radial-gradient(70% 60% at 50% 110%, rgba(67,224,189,0.06), transparent 70%),
+      var(--bg);
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 75%);
+            mask-image: radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 75%);
+    opacity: 0.5;
+  }
+  .bg-grain {
+    z-index: -1;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ============================================================
+     Navigation
+     ============================================================ */
+  header.nav {
+    position: sticky; top: 0; z-index: 50;
+    border-bottom: 1px solid transparent;
+    transition: background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), backdrop-filter 300ms var(--ease-out);
+  }
+  header.nav.scrolled {
+    background: rgba(8,9,11,0.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-bottom-color: var(--line);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-family: "Bricolage Grotesque"; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+  .brand .glyph {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, var(--teal), var(--teal-deep));
+    box-shadow: 0 0 0 1px rgba(67,224,189,0.4), 0 8px 24px -8px var(--teal-glow);
+  }
+  .brand .glyph svg { width: 17px; height: 17px; }
+  .nav-links { display: flex; align-items: center; gap: 34px; }
+  .nav-links a.link { font-size: 15px; color: var(--muted); transition: color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .nav-links a.link:hover { color: var(--text); } }
+  .nav-links .link { position: relative; }
+
+  /* ============================================================
+     Buttons
+     ============================================================ */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    height: 46px; padding: 0 22px;
+    border-radius: 12px; border: 1px solid transparent;
+    font-family: "Hanken Grotesk"; font-size: 15px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    transition: transform 150ms var(--ease-out), background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), filter 200ms var(--ease-out);
+  }
+  .btn svg { width: 17px; height: 17px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    color: #04130f;
+    background: linear-gradient(150deg, var(--teal) 0%, var(--teal-deep) 120%);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 14px 34px -14px var(--teal-glow);
+  }
+  @media (hover: hover) and (pointer: fine) { .btn-primary:hover { filter: brightness(1.08); } }
+  .btn-ghost { color: var(--text); background: rgba(255,255,255,0.03); border-color: var(--line-strong); }
+  @media (hover: hover) and (pointer: fine) { .btn-ghost:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.22); } }
+  .btn-sm { height: 40px; padding: 0 16px; font-size: 14px; }
+
+  /* ============================================================
+     Hero
+     ============================================================ */
+  .hero { position: relative; padding: 96px 0 64px; }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center;
+  }
+  .hero h1 { font-size: clamp(40px, 6.2vw, 74px); font-weight: 800; }
+  .hero h1 .ital { font-style: italic; font-weight: 600; color: var(--teal); }
+  .hero .sub { margin-top: 24px; font-size: clamp(17px, 1.5vw, 20px); color: var(--muted); max-width: 33ch; }
+  .hero .cta-row { margin-top: 36px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .hero .meta {
+    margin-top: 26px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    font-size: 13.5px; color: var(--faint); font-family: "JetBrains Mono"; letter-spacing: 0.01em;
+  }
+  .hero .meta .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
+  .hero .meta b { color: var(--muted); font-weight: 500; }
+
+  /* ---- staggered load animation ---- */
+  .rise { opacity: 0; transform: translateY(14px); animation: rise 0.8s var(--ease-out) forwards; }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .rise { animation: fade 0.4s ease forwards; transform: none; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  }
+
+  /* ============================================================
+     App demo card
+     ============================================================ */
+  .demo {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface), var(--bg-2));
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 40px 90px -50px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.02) inset;
+  }
+  .demo::before {
+    content: ""; position: absolute; inset: -1px; border-radius: var(--radius); padding: 1px;
+    background: linear-gradient(150deg, rgba(67,224,189,0.4), transparent 40%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+  }
+  .demo-bar { display: flex; align-items: center; gap: 12px; padding: 4px 6px 16px; }
+  .demo-bar .live { display: inline-flex; align-items: center; gap: 7px; font-family: "JetBrains Mono"; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
+  .demo-bar .live .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 var(--teal-glow); animation: pulse 2.4s var(--ease-out) infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(67,224,189,0.5); } 70% { box-shadow: 0 0 0 9px rgba(67,224,189,0); } 100% { box-shadow: 0 0 0 0 rgba(67,224,189,0); } }
+  @media (prefers-reduced-motion: reduce) { .demo-bar .live .pulse { animation: none; } }
+  .demo-bar .spacer { flex: 1; }
+  .score-chip {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+  }
+  .score-chip b { color: var(--text); font-family: "JetBrains Mono"; }
+
+  .block-card {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; font-family: "JetBrains Mono";
+    color: var(--teal); background: var(--teal-glow); border: 1px solid rgba(67,224,189,0.28);
+    padding: 4px 10px; border-radius: 7px;
+  }
+  .block-card h3 { font-size: 22px; margin-top: 14px; font-weight: 600; letter-spacing: -0.02em; }
+  .timer { margin-top: 10px; font-size: clamp(46px, 8vw, 62px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); }
+  .timer small { font-size: 0.32em; color: var(--faint); margin-left: 10px; letter-spacing: 0.1em; }
+  .track { margin-top: 18px; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; }
+  .track > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--teal-deep), var(--teal)); width: 38%; transition: width 1s linear; }
+
+  .chips { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out); }
+  .chips.off { opacity: 0.32; transform: translateY(2px); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; }
+  .chip svg { width: 14px; height: 14px; color: var(--teal); }
+
+  .enf-row { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .enf-row .label { font-size: 14px; color: var(--muted); }
+  .enf-row .label b { color: var(--text); font-weight: 600; }
+  .toggle { width: 46px; height: 26px; border-radius: 99px; background: var(--teal-deep); border: none; position: relative; cursor: pointer; transition: background-color 220ms var(--ease-out); padding: 0; }
+  .toggle.off { background: rgba(255,255,255,0.14); }
+  .toggle i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.35); transition: transform 220ms var(--ease-out); }
+  .toggle:not(.off) i { transform: translateX(20px); }
+  .toggle:active i { transform: translateX(10px) scale(0.94); }
+  .toggle:not(.off):active i { transform: translateX(20px) scale(0.94); }
+
+  /* floating "next up" tag */
+  .nextup {
+    position: absolute; right: -14px; bottom: 34px;
+    background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 12px 15px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 24px 50px -28px rgba(0,0,0,0.9);
+    animation: floaty 6s ease-in-out infinite;
+  }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @media (prefers-reduced-motion: reduce) { .nextup { animation: none; } }
+  .nextup .ring { width: 30px; height: 30px; border-radius: 8px; background: var(--ember-soft); border: 1px solid rgba(245,130,74,0.3); display: grid; place-items: center; color: var(--ember); }
+  .nextup .ring svg { width: 15px; height: 15px; }
+  .nextup .t1 { font-size: 11px; color: var(--faint); font-family: "JetBrains Mono"; text-transform: uppercase; letter-spacing: 0.1em; }
+  .nextup .t2 { font-size: 14px; color: var(--text); font-weight: 600; }
+
+  /* ============================================================
+     Section scaffolding
+     ============================================================ */
+  section { position: relative; }
+  .section-pad { padding: 92px 0; }
+  .section-head { max-width: 660px; }
+  .section-head h2 { font-size: clamp(30px, 4.2vw, 46px); font-weight: 700; margin-top: 16px; }
+  .section-head p { margin-top: 16px; color: var(--muted); font-size: 18px; }
+
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { transform: none; transition: opacity 0.5s ease; } }
+
+  /* principles strip */
+  .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .principle { background: var(--bg-2); padding: 26px 24px; }
+  .principle .n { font-family: "JetBrains Mono"; font-size: 12px; color: var(--teal); letter-spacing: 0.1em; }
+  .principle h4 { font-family: "Bricolage Grotesque"; font-weight: 600; font-size: 17px; margin-top: 12px; letter-spacing: -0.01em; }
+  .principle p { font-size: 14px; color: var(--faint); margin-top: 7px; line-height: 1.5; }
+
+  /* how it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 52px; }
+  .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; position: relative; overflow: hidden; }
+  .step .idx { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 56px; color: rgba(255,255,255,0.06); line-height: 1; letter-spacing: -0.04em; }
+  .step h3 { font-size: 21px; font-weight: 600; margin-top: 6px; }
+  .step p { color: var(--muted); font-size: 15.5px; margin-top: 12px; }
+  .step .ic { position: absolute; top: 26px; right: 26px; color: var(--teal); }
+  .step .ic svg { width: 22px; height: 22px; }
+
+  /* features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 52px; }
+  .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; transition: transform 280ms var(--ease-out), border-color 280ms var(--ease-out), background-color 280ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .feature:hover { transform: translateY(-4px); border-color: var(--line-strong); background: var(--surface-2); }
+  }
+  .feature .ic { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--teal-glow); border: 1px solid rgba(67,224,189,0.22); color: var(--teal); margin-bottom: 18px; }
+  .feature.amber .ic { background: var(--ember-soft); border-color: rgba(245,130,74,0.25); color: var(--ember); }
+  .feature .ic svg { width: 20px; height: 20px; }
+  .feature h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+  .feature p { color: var(--muted); font-size: 15px; margin-top: 10px; }
+
+  /* break showcase */
+  .break-showcase { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 52px; align-items: center; }
+  .overlay-mock {
+    position: relative; aspect-ratio: 16/10; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background: radial-gradient(120% 90% at 50% 30%, rgba(67,224,189,0.12), transparent 60%), #060708;
+    display: grid; place-items: center; text-align: center;
+    box-shadow: 0 40px 90px -50px #000;
+  }
+  .overlay-mock .ring2 { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(closest-side, var(--teal-glow), transparent); animation: breathe 7s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.08); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .overlay-mock .ring2 { animation: none; } }
+  .overlay-mock .inner { position: relative; }
+  .overlay-mock .kbreak { font-family: "JetBrains Mono"; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--teal); }
+  .overlay-mock .big { font-family: "JetBrains Mono"; font-weight: 600; font-size: 72px; letter-spacing: -0.02em; margin-top: 12px; }
+  .overlay-mock .hint { color: var(--muted); margin-top: 12px; font-size: 14px; }
+  .warn-banner {
+    display: inline-flex; align-items: center; gap: 12px; margin-bottom: 22px;
+    background: var(--ember-soft); border: 1px solid rgba(245,130,74,0.35); border-radius: 12px; padding: 11px 16px;
+  }
+  .warn-banner .wdot { width: 8px; height: 8px; border-radius: 50%; background: var(--ember); animation: pulse2 2s var(--ease-out) infinite; }
+  @keyframes pulse2 { 0% { box-shadow: 0 0 0 0 rgba(245,130,74,0.5);} 70%{ box-shadow: 0 0 0 8px rgba(245,130,74,0);} 100%{ box-shadow:0 0 0 0 rgba(245,130,74,0);} }
+  @media (prefers-reduced-motion: reduce){ .warn-banner .wdot { animation: none; } }
+  .warn-banner .wt { font-size: 13.5px; }
+  .warn-banner .wt b { color: var(--text); }
+  .warn-banner .wc { font-family: "JetBrains Mono"; color: var(--ember); font-size: 15px; }
+
+  .checklist { margin-top: 26px; display: flex; flex-direction: column; gap: 14px; }
+  .checklist li { list-style: none; display: flex; gap: 13px; align-items: flex-start; color: var(--muted); font-size: 15.5px; }
+  .checklist .tick { flex: none; width: 22px; height: 22px; border-radius: 7px; background: var(--teal-glow); color: var(--teal); display: grid; place-items: center; margin-top: 1px; }
+  .checklist .tick svg { width: 13px; height: 13px; }
+  .checklist b { color: var(--text); font-weight: 600; }
+
+  /* philosophy quote */
+  .quote-sec { padding: 110px 0; text-align: center; }
+  .quote-sec .mark { font-family: "Bricolage Grotesque"; font-size: 80px; line-height: 0; color: var(--teal); opacity: 0.4; }
+  .quote-sec blockquote { font-family: "Bricolage Grotesque"; font-weight: 600; font-size: clamp(26px, 4vw, 44px); letter-spacing: -0.03em; line-height: 1.15; max-width: 16ch; margin: 24px auto 0; }
+  .quote-sec blockquote .hl { color: var(--teal); font-style: italic; font-weight: 500; }
+  .quote-sec cite { display: block; margin-top: 28px; color: var(--faint); font-style: normal; font-family: "JetBrains Mono"; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* download CTA */
+  .cta-final { position: relative; overflow: hidden; border-radius: 26px; border: 1px solid var(--line-strong); background: linear-gradient(180deg, var(--surface), var(--bg-2)); padding: 64px 48px; text-align: center; }
+  .cta-final::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 120% at 50% -20%, var(--teal-glow), transparent 60%); pointer-events: none; }
+  .cta-final h2 { font-size: clamp(30px, 4.6vw, 52px); font-weight: 800; position: relative; }
+  .cta-final p { color: var(--muted); margin-top: 16px; font-size: 18px; position: relative; }
+  .cta-final .cta-row { margin-top: 32px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; position: relative; }
+  .cta-final .fineprint { margin-top: 22px; font-family: "JetBrains Mono"; font-size: 12.5px; color: var(--faint); position: relative; letter-spacing: 0.02em; }
+
+  /* footer */
+  footer { border-top: 1px solid var(--line); margin-top: 90px; padding: 40px 0; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .foot .brand { font-size: 16px; }
+  .foot .links { display: flex; gap: 26px; font-size: 14px; color: var(--muted); }
+  @media (hover: hover) and (pointer: fine){ .foot .links a:hover { color: var(--text); } }
+  .foot .copy { color: var(--faint); font-size: 13px; font-family: "JetBrains Mono"; }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 940px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+    .hero .sub { max-width: none; }
+    .nextup { right: 14px; }
+    .principles { grid-template-columns: repeat(2, 1fr); }
+    .steps, .features { grid-template-columns: 1fr 1fr; }
+    .break-showcase { grid-template-columns: 1fr; gap: 36px; }
+    .nav-links .link { display: none; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 20px; }
+    .hero { padding: 64px 0 40px; }
+    .section-pad { padding: 68px 0; }
+    .principles, .steps, .features { grid-template-columns: 1fr; }
+    .foot { flex-direction: column; align-items: flex-start; }
+    .cta-final { padding: 48px 24px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg-layer bg-mesh"></div>
+  <div class="bg-layer bg-grid"></div>
+  <div class="bg-layer bg-grain"></div>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">
+        <span class="glyph">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#04130f" stroke-width="2.3"/><circle cx="12" cy="12" r="2.4" fill="#04130f"/><circle cx="12" cy="5" r="2.1" fill="#f5824a" stroke="#04130f" stroke-width="0.9"/></svg>
+        </span>
+        DeepWork&nbsp;OS
+      </a>
+      <nav class="nav-links">
+        <a class="link" href="#how">How it works</a>
+        <a class="link" href="#features">Features</a>
+        <a class="link" href="#breaks">Breaks</a>
+        <a class="link" href="#philosophy">Philosophy</a>
+        <a class="btn btn-ghost btn-sm" href="#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow rise" style="animation-delay:.05s">Local-first focus enforcement · Windows</p>
+        <h1 class="rise" style="animation-delay:.12s">Make your schedule <span class="ital">impossible</span> to ignore.</h1>
+        <p class="sub rise" style="animation-delay:.22s">DeepWork OS turns your daily plan into a system that enforces itself — measured, escalating, always-defeatable friction that keeps you on task without locking you out.</p>
+        <div class="cta-row rise" style="animation-delay:.32s">
+          <a class="btn btn-primary" href="downloads/DeepWork-OS-Setup.exe" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 21h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/mohitakki/deepwork-os" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6A4.6 4.6 0 0 0 19 4.8 4.3 4.3 0 0 0 18.9 1S17.7.7 15 2.5a13.4 13.4 0 0 0-6 0C6.3.7 5.1 1 5.1 1A4.3 4.3 0 0 0 5 4.8 4.6 4.6 0 0 0 3.5 8c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+            View source
+          </a>
+        </div>
+        <div class="meta rise" style="animation-delay:.42s">
+          <span><b>Free</b> &amp; open source</span><span class="dot"></span>
+          <span>No account, ever</span><span class="dot"></span>
+          <span>Zero telemetry</span>
+        </div>
+      </div>
+
+      <!-- live app demo -->
+      <div class="demo rise" style="animation-delay:.3s" aria-hidden="true">
+        <div class="demo-bar">
+          <span class="live"><span class="pulse"></span> Engine&nbsp;· live</span>
+          <span class="spacer"></span>
+          <span class="score-chip">Focus score <b id="score">92</b></span>
+        </div>
+
+        <div class="block-card">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg>
+            Deep Work
+          </span>
+          <h3>Write the v1 PRD</h3>
+          <div class="timer mono"><span id="timer">49:12</span><small>remaining</small></div>
+          <div class="track"><i id="bar" style="width:38%"></i></div>
+
+          <div class="chips" id="chips">
+            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg> 12 sites blocked</span>
+            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> 3 apps closed</span>
+          </div>
+
+          <div class="enf-row">
+            <span class="label">Enforcement <b id="enfState">on</b></span>
+            <button class="toggle" id="toggle" aria-label="Toggle enforcement"><i></i></button>
+          </div>
+        </div>
+
+        <div class="nextup">
+          <span class="ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/><path d="M6 1v3M10 1v3M14 1v3"/></svg>
+          </span>
+          <div>
+            <div class="t1">Up next</div>
+            <div class="t2">Break · <span class="mono" id="nextBreak">50 min</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PRINCIPLES ===================== -->
+  <section class="section-pad">
+    <div class="wrap">
+      <div class="principles reveal">
+        <div class="principle">
+          <div class="n">01</div>
+          <h4>Local-first &amp; private</h4>
+          <p>No accounts, no telemetry, no network calls. Your schedule never leaves your machine.</p>
+        </div>
+        <div class="principle">
+          <div class="n">02</div>
+          <h4>The schedule is truth</h4>
+          <p>A Rust engine — not the UI — decides the active block and what gets enforced.</p>
+        </div>
+        <div class="principle">
+          <div class="n">03</div>
+          <h4>Friction, not a prison</h4>
+          <p>Resistance escalates but is always defeatable. Never deception, never a hard lockout.</p>
+        </div>
+        <div class="principle">
+          <div class="n">04</div>
+          <h4>Survives the real world</h4>
+          <p>Sleep, resume, clock jumps, DST — state recomputes from the wall clock every second.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section class="section-pad" id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">How it works</p>
+        <h2>Plan once. Let the engine hold the line.</h2>
+        <p>DeepWork OS isn't a timer you start and forget. It continuously evaluates where you should be and applies exactly as much friction as the moment calls for.</p>
+      </div>
+
+      <div class="steps">
+        <div class="step reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+          <div class="idx">1</div>
+          <h3>Define your day</h3>
+          <p>Lay out deep-work blocks, breaks, and routines. Recurrence rules and weekly templates mean you set it up once.</p>
+        </div>
+        <div class="step reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+          <div class="idx">2</div>
+          <h3>The engine enforces</h3>
+          <p>Every second it computes the active block, blocks distracting sites and apps, and tracks your focus score in real time.</p>
+        </div>
+        <div class="step reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M21 3l-9 9"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></div>
+          <div class="idx">3</div>
+          <h3>Override on purpose</h3>
+          <p>Need out? You always can — but it takes a deliberate act, and it's recorded. Friction makes the choice conscious.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FEATURES ===================== -->
+  <section class="section-pad" id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Built in</p>
+        <h2>Everything you need to stay on plan.</h2>
+      </div>
+
+      <div class="features">
+        <div class="feature reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg></div>
+          <h3>Second-accurate engine</h3>
+          <p>A Tokio-driven core ticks every second and reconciles to the wall clock, so countdowns and transitions are always exact.</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></div>
+          <h3>Website blocking</h3>
+          <p>An on-demand elevated helper rewrites a managed hosts region during deep work and self-heals if it's bypassed.</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div>
+          <h3>App enforcement</h3>
+          <p>Blocked apps are detected and closed mid-block — with a hard-coded safelist that never touches the system or DeepWork itself.</p>
+        </div>
+        <div class="feature reveal amber">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/><path d="M6 1v3M10 1v3M14 1v3"/></svg></div>
+          <h3>Breaks that happen</h3>
+          <p>Mandatory breaks take over every monitor with a calm full-screen overlay — and you're warned before one begins.</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div>
+          <h3>Focus score &amp; analytics</h3>
+          <p>Every violation and completed block feeds a daily focus score, deep-work hours, streaks, and weekly trends.</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M5 12a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2M5 12a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2"/><path d="M7 8h.01M7 16h.01"/></svg></div>
+          <h3>Runs from boot</h3>
+          <p>Launches with Windows and lives quietly in the tray — controllable any time, so the system is there before you're tempted.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== BREAK SHOWCASE ===================== -->
+  <section class="section-pad" id="breaks">
+    <div class="wrap break-showcase">
+      <div class="overlay-mock reveal">
+        <div class="ring2"></div>
+        <div class="inner">
+          <div class="kbreak">Break time</div>
+          <div class="big mono" id="breakBig">4:21</div>
+          <div class="hint">Drink some water · Stand &amp; stretch</div>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="eyebrow">Rest, enforced gently</p>
+        <h2 style="font-size:clamp(28px,3.8vw,40px);font-weight:700;margin-top:14px">A break you can't doom-scroll through.</h2>
+        <div class="warn-banner" style="margin-top:24px">
+          <span class="wdot"></span>
+          <span class="wt"><b>Break starting soon</b> — wrap up what you're doing</span>
+          <span class="wc mono" id="warnCount">0:48</span>
+        </div>
+        <ul class="checklist">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Advance warning.</b> A countdown and notification fire before a break begins, so it never ambushes you mid-thought.</span></li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Every screen, covered.</b> The overlay spans all monitors and re-tiles instantly if you plug or unplug a display.</span></li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Still defeatable.</b> Skip if you truly must — it's honest about recording the violation, never a fake lock.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PHILOSOPHY ===================== -->
+  <section class="quote-sec reveal" id="philosophy">
+    <div class="wrap">
+      <div class="mark">&ldquo;</div>
+      <blockquote>Friction, not a prison. <span class="hl">Measured, escalating, always defeatable.</span></blockquote>
+      <cite>— The first principle of DeepWork OS</cite>
+    </div>
+  </section>
+
+  <!-- ===================== DOWNLOAD CTA ===================== -->
+  <section class="section-pad" id="download">
+    <div class="wrap">
+      <div class="cta-final reveal">
+        <h2>Take your attention back.</h2>
+        <p>Install once. Plan your day. Let the system hold you to it.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="downloads/DeepWork-OS-Setup.exe" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 21h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-ghost" href="downloads/DeepWork-OS-Setup.msi" download>Download .msi</a>
+        </div>
+        <p class="fineprint">v0.1.0 · Windows 10/11 (.exe &amp; .msi) · Free &amp; open source</p>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer>
+    <div class="wrap foot">
+      <a class="brand" href="#top">
+        <span class="glyph"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#04130f" stroke-width="2.3"/><circle cx="12" cy="12" r="2.4" fill="#04130f"/><circle cx="12" cy="5" r="2.1" fill="#f5824a" stroke="#04130f" stroke-width="0.9"/></svg></span>
+        DeepWork&nbsp;OS
+      </a>
+      <div class="links">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/mohitakki/deepwork-os" target="_blank" rel="noopener">Source</a>
+      </div>
+      <div class="copy">© <span id="year">2026</span> · Built local-first.</div>
+    </div>
+  </footer>
+
+<script>
+  (function () {
+    "use strict";
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---- sticky nav background ---- */
+    var nav = document.getElementById("nav");
+    var onScroll = function () { nav.classList.toggle("scrolled", window.scrollY > 12); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    /* ---- year ---- */
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    /* ---- scroll reveals ---- */
+    var reveals = document.querySelectorAll(".reveal");
+    if (reduce || !("IntersectionObserver" in window)) {
+      reveals.forEach(function (el) { el.classList.add("in"); });
+    } else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -60px 0px" });
+      reveals.forEach(function (el) { io.observe(el); });
+    }
+
+    /* ---- helpers ---- */
+    function fmt(total) {
+      total = Math.max(0, total);
+      var m = Math.floor(total / 60), s = total % 60;
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
+    /* ---- live deep-work countdown (demonstrates the second-accurate tracker) ---- */
+    var timerEl = document.getElementById("timer");
+    var barEl = document.getElementById("bar");
+    var DW_TOTAL = 50 * 60;          // a believable 50-minute block
+    var dw = 49 * 60 + 12;           // current remaining
+    function renderDW() {
+      timerEl.textContent = fmt(dw);
+      barEl.style.width = (100 - (dw / DW_TOTAL) * 100).toFixed(1) + "%";
+      document.getElementById("nextBreak").textContent = Math.ceil(dw / 60) + " min";
+    }
+    renderDW();
+
+    /* ---- break "starting soon" warning countdown + overlay clock ---- */
+    var warnEl = document.getElementById("warnCount");
+    var breakBig = document.getElementById("breakBig");
+    var warn = 48;                   // counts toward the break start
+    var brk = 4 * 60 + 21;           // the break clock itself
+
+    var tick = setInterval(function () {
+      if (dw > 0) dw--; renderDW();
+
+      warn = warn > 0 ? warn - 1 : 60;   // loops the pre-break warning
+      warnEl.textContent = fmt(warn);
+
+      brk = brk > 0 ? brk - 1 : 5 * 60;  // loops the break clock
+      breakBig.textContent = fmt(brk);
+    }, 1000);
+    if (reduce) { /* keep it ticking but no other motion — motion is via CSS guards */ }
+
+    /* ---- enforcement toggle micro-interaction ---- */
+    var toggle = document.getElementById("toggle");
+    var chips = document.getElementById("chips");
+    var enfState = document.getElementById("enfState");
+    var scoreEl = document.getElementById("score");
+    var on = true;
+    toggle.addEventListener("click", function () {
+      on = !on;
+      toggle.classList.toggle("off", !on);
+      chips.classList.toggle("off", !on);
+      enfState.textContent = on ? "on" : "off";
+      scoreEl.textContent = on ? "92" : "78";
+    });
+  })();
+</script>
+</body>
+</html>

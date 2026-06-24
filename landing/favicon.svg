@@ -1,0 +1,20 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DeepWork OS">
+  <defs>
+    <linearGradient id="tile" x1="14" y1="6" x2="86" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4FE6C6"/>
+      <stop offset="1" stop-color="#13A88B"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="50" y1="0" x2="50" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- tile -->
+  <rect width="100" height="100" rx="24" fill="url(#tile)"/>
+  <rect width="100" height="100" rx="24" fill="url(#sheen)"/>
+  <!-- aperture ring + focal centre (dark ink for contrast on teal) -->
+  <circle cx="50" cy="50" r="23" stroke="#04130F" stroke-width="7" fill="none"/>
+  <circle cx="50" cy="50" r="7.5" fill="#04130F"/>
+  <!-- ember "now" marker at 12 o'clock -->
+  <circle cx="50" cy="27" r="6.5" fill="#F5824A" stroke="#04130F" stroke-width="2.5"/>
+</svg>

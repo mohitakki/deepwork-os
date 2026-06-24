@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# SQLx offline cache is committed; its build artifacts are not
+.sqlx/tmp/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.log
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Generated icon working-source (committed icons live in src-tauri/icons/ and
+# landing/; regenerate from landing/favicon.svg via `pnpm tauri icon`)
+app-icon.png
+src-tauri/app-icon.png
+
+# Vercel project metadata
+.vercel/
+
+# Landing-page installers — distributed via the deploy / GitHub Releases,
+# never committed to git
+landing/downloads/

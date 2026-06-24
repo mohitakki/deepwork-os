@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+/* ----------------------------------------------------------------------------
+   DeepWork OS design tokens (PRD §9.1) — "Focus Instrument".
+   A calm, nocturnal precision instrument, matched 1:1 to the marketing site so
+   the product and its landing page feel like one thing. Dark theme is the
+   default and primary; a future light theme is a token swap. Tailwind v4 reads
+   these `@theme` variables to generate utilities (e.g. `bg-surface`,
+   `text-muted`, `font-display`).
+
+   Type system (semantic roles):
+     · Bricolage Grotesque → display / headings (characterful grotesque)
+     · Hanken Grotesk      → UI / body
+     · JetBrains Mono      → time, scores, any tabular data
+---------------------------------------------------------------------------- */
+@theme {
+  /* Surfaces — cool-tinted near-black for depth, not flat neutral gray.
+     Mirrors the landing page (--bg / --surface / --surface-2). */
+  /* Renamed from `base` → `canvas`: a color token named `base` makes Tailwind
+     emit a `text-base` *color* utility that shadows the built-in `text-base`
+     font-size utility, painting headings near-black. `canvas` avoids the clash. */
+  --color-canvas: #08090b;
+  --color-surface: #0f1216;
+  --color-elevated: #14181d;
+  /* Hairline borders as low-alpha white so they read on any surface — the
+     airy, premium look from the marketing site rather than solid gray lines. */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Text */
+  --color-text: #eef1f4;
+  --color-muted: #98a2ad;
+  --color-faint: #59626d;
+
+  /* Teal is the brand/"calm focus" accent; ember is the warm "friction"
+     counterpoint. Supporting semantics round it out. */
+  --color-accent: #43e0bd;
+  --color-accent-bright: #66ead2;
+  --color-accent-soft: rgba(67, 224, 189, 0.14);
+  --color-teal: #43e0bd;
+  --color-teal-deep: #14a98c;
+  --color-ember: #f5824a;
+  --color-ember-soft: rgba(245, 130, 74, 0.14);
+  --color-success: #43e0bd;
+  --color-warning: #f0a23a;
+  --color-danger: #fb5d52;
+
+  /* Radius */
+  --radius-control: 9px;
+  --radius-card: 14px;
+  --radius-modal: 18px;
+
+  /* Elevation — layered, with an inset top hairline for a "lit edge". */
+  --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
+    0 16px 40px -24px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+    0 24px 60px -28px rgba(0, 0, 0, 0.8);
+  --shadow-accent: 0 8px 28px -10px rgba(67, 224, 189, 0.5);
+
+  /* Typography — matched to the marketing site. */
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", "Cascadia Code",
+    Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  /* Headings carry the display grotesque by default; opt out with `font-sans`. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  /* Tabular numerals for timers / stats so digits don't jitter. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+
+  /* Visible focus rings (accent, 2px) — accessibility bar. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: 999px;
+    border: 2px solid var(--color-canvas);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #45464f;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* Atmospheric backdrop: two ultra-faint aurora glows over the base.
+     Fixed and non-interactive — pure depth, never decoration noise. */
+  .app-aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        60rem 40rem at 12% -8%,
+        rgba(67, 224, 189, 0.16),
+        transparent 60%
+      ),
+      radial-gradient(
+        48rem 36rem at 108% 8%,
+        rgba(245, 130, 74, 0.08),
+        transparent 55%
+      ),
+      radial-gradient(
+        70rem 50rem at 50% 120%,
+        rgba(67, 224, 189, 0.06),
+        transparent 60%
+      );
+  }
+
+  /* Faint structural grid, masked to fade out below the fold — the same
+     blueprint texture as the marketing site. Sits above the aurora glow and
+     below the grain/content. Lines use the hairline border token. */
+  .app-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+      linear-gradient(var(--color-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 75%);
+            mask-image: radial-gradient(80% 60% at 50% 0%, #000 0%, transparent 75%);
+  }
+
+  /* Fine film grain for texture; sits above the aurora, below content. */
+  .app-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Card surface with a lit top edge + subtle top-down sheen. */
+  .surface-card {
+    background-image: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025),
+      transparent 40%
+    );
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Hairline divider that fades at the ends (used in rails / headers). */
+  .hairline-x {
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-border) 18%,
+      var(--color-border) 82%,
+      transparent
+    );
+  }
+}
+
+/* Respect reduced motion globally (PRD §9.2). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

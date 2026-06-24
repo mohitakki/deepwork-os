@@ -1,0 +1,51 @@
+{
+  "name": "deepwork-os",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first desktop schedule-enforcement system. Tauri v2 + Rust + React.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "gen:types": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.2.10",
+    "@fontsource-variable/hanken-grotesk": "5.2.8",
+    "@fontsource-variable/jetbrains-mono": "5.2.8",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-autostart": "2.5.1",
+    "@tauri-apps/plugin-global-shortcut": "2.3.2",
+    "@tauri-apps/plugin-notification": "2.3.3",
+    "lucide-react": "1.21.0",
+    "motion": "12.40.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "recharts": "3.8.1",
+    "zustand": "5.0.14"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.1",
+    "@tauri-apps/cli": "2.11.3",
+    "@testing-library/react": "16.3.2",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "eslint": "10.5.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.3",
+    "globals": "17.7.0",
+    "jsdom": "29.1.1",
+    "tailwindcss": "4.3.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.62.0",
+    "vite": "8.0.16",
+    "vitest": "4.1.9"
+  }
+}
